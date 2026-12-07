@@ -1,0 +1,42 @@
+{
+  "_about": "Lean system settings. The installer copies this file to ~/.claude/lean-config.json once; edit that copy, then re-run install.py. Keys starting with _ are comments. Every key is optional.",
+
+  "_data_dir": "Where the ledger, quality log, experiments, tune-ups and hook state live.",
+  "data_dir": "~/.claude/lean-data",
+
+  "_evidence_dir": "Where tracks/<track>/STATE.md, runs/<date>/<label>.summary|.log and the test lock live. Empty = <data_dir>/evidence.",
+  "evidence_dir": "",
+
+  "_timezone": "IANA name for the ledger's days (e.g. Europe/Berlin, America/New_York). Empty = this machine's time zone.",
+  "timezone": "",
+
+  "_rules_skill": "The skill every lean agent preloads with your project's rules. The installer creates a starter one if it doesn't exist.",
+  "rules_skill": "project-rules",
+
+  "_extra_agents_dir": "Optional folder of your own agent .md files (installed with the core ones, allowed by the agent gate). A routing.md there adds rows to the lean-agents routing table.",
+  "extra_agents_dir": "",
+
+  "_extra_skills_dir": "Optional folder of your own skill folders (each with a SKILL.md) to symlink into ~/.claude/skills, e.g. your rules skill kept in a private repo.",
+  "extra_skills_dir": "",
+
+  "_path_prepend": "Folders put in front of PATH for run-locked.sh runs (e.g. a specific Node install).",
+  "path_prepend": [],
+
+  "_docker": "start/stop: commands for a Docker VM that run-locked.sh starts when a command matches needs_pattern, and stops after 30 idle minutes (e.g. \"colima start\" / \"colima stop\"). Empty = leave Docker alone.",
+  "docker": { "start": "", "stop": "", "needs_pattern": "(compose|testcontainers|playwright|docker|test:int|e2e)" },
+
+  "_heavy_patterns": "Regexes for commands that must go through run-locked.sh (bash-gate refuses them otherwise).",
+  "heavy_patterns": ["npm run test:(int|e2e|playwright)\\b", "\\bplaywright test\\b", "\\bdocker[ -]compose (.* )?up\\b"],
+
+  "_ci_repos": "owner/repo list for the ledger's GitHub Actions section (needs gh). Empty = no CI section.",
+  "ci_repos": [],
+
+  "_branches": "squash_only: gh pr merge into these needs --squash. protected: gh pr merge --admin into these is refused.",
+  "branches": { "squash_only": [], "protected": ["main", "master"] },
+
+  "_deploy_guard": "Optional: refuse `gh workflow run <workflow>` in <repo> until the CI push run on that commit has a successful job whose name starts with job_prefix. null = off. Example: {\"repo\": \"me/app\", \"workflow\": \"deploy.yml\", \"ci_workflow\": \"ci.yml\", \"job_prefix\": \"Images\", \"default_ref\": \"main\"}",
+  "deploy_guard": null,
+
+  "_memory": "Main-chat handoff reminders (tokens): first at main_soft, then at main_hard and every main_step after. handoff_file: what the reminder tells the main chat to write.",
+  "memory": { "main_soft": 280000, "main_hard": 300000, "main_step": 50000, "handoff_file": "the track's STATE.md" }
+}

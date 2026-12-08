@@ -34,7 +34,7 @@ Run it as one `designer`-class job (Opus high). The input is small, so never rea
   - a type's work that a cheaper type could do, or that is failing and needs a stronger one;
   - big reads that a scout or a narrower tool could replace (for example, reading a whole Slack channel instead of searching one thread);
   - idle cost;
-  - memory peaks over 300k.
+  - memory peaks over {{MAIN_HARD}}.
 - **New ideas:** anything outside the current design worth trying, labelled as an experiment.
 - **Questions for the user:** one at a time, each with a recommendation.
 

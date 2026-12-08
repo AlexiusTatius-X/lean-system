@@ -49,7 +49,9 @@ def render(text, cfg, src):
     if rp and os.path.isfile(rp):
         routing = ''.join(l if l.endswith('\n') else l + '\n' for l in open(rp) if l.startswith('|'))
     for k, v in {'LEAN_HOME': LEAN_HOME, 'DATA_DIR': cfg['data_dir'], 'EVIDENCE_DIR': cfg['evidence_dir'],
-                 'RULES_SKILL': cfg['rules_skill'], 'EXTRA_ROUTING': routing}.items():
+                 'RULES_SKILL': cfg['rules_skill'], 'EXTRA_ROUTING': routing,
+                 'MAIN_SOFT': f"{int(cfg['memory']['main_soft']) // 1000}k",
+                 'MAIN_HARD': f"{int(cfg['memory']['main_hard']) // 1000}k"}.items():
         text = text.replace('{{' + k + '}}', v)
     m = re.match(r'(---\n.*?\n---\n)', text, re.S)
     mark = MARK.format(src=src) + '\n'

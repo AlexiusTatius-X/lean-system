@@ -3,6 +3,10 @@
 # and say when install.py needs re-running after an update. Never blocks or fails the session.
 L=$(cd "$(dirname "$0")/.." && pwd)
 cfg() { python3 -I "$L/tools/lean_config.py" get "$1" 2>/dev/null; }
+# Act only for sessions inside the config's enabled_roots (empty = everywhere). The hook's JSON input is on stdin.
+python3 -I "$L/tools/lean_config.py" inscope 2>/dev/null || exit 0
+# The main chat does not preload lean-agents, so give it the routing in a few lines.
+echo "Lean system: route agent work by type. scout (Haiku): lookups. builder (Sonnet): code and tests. checker (Sonnet): verify listed fixes. reviewer (Opus): first reviews, and money/security/data/migrations. designer (Opus): designs. thinker (Opus): stuck after 2 tries. Built-in Explore, Plan and fork are allowed; the agent types in the config's blocked_agents are not. Details: the lean-agents skill."
 D=$(cfg data_dir); [ -n "$D" ] || exit 0
 y=$(python3 -I "$L/tools/lean_config.py" yesterday 2>/dev/null); [ -n "$y" ] || exit 0
 led="$D/ledger/$y.md"

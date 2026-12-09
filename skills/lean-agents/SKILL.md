@@ -21,7 +21,9 @@ Paths on this machine: the evidence folder is `{{EVIDENCE_DIR}}` (track `STATE.m
 | A design or a fix plan with options; Mermaid diagrams inside a design | `designer` (Opus high) |
 | A first review; a review after a logic change; money, security, data loss, live migrations or IAM | `reviewer` (Opus high) |
 | A hard trade-off; a root cause unclear after 2 tries; a design that fails a 3rd review round | `thinker` (Opus extra high) |
-{{EXTRA_ROUTING}}| A lookup of 2–3 quick tool calls, or a message to another chat | Do it yourself; don't start an agent |
+{{EXTRA_ROUTING}}| A broad read-only sweep across many files | `Explore` (built in) or 2–3 `scout`s |
+| A lookup of 2–3 quick tool calls, or a message to another chat | Do it yourself; don't start an agent |
+| Anything else | Not `general-purpose` (it runs on the main chat's model with no limits; the agent gate blocks the types in the config's `blocked_agents`): pick the nearest type above |
 
 ## Nesting
 - At most: main chat → track lead → worker. Workers start only scouts; scouts start nothing.
@@ -41,7 +43,8 @@ Paths on this machine: the evidence folder is `{{EVIDENCE_DIR}}` (track `STATE.m
 8. Rewrite `STATE.md` at each checkpoint: after a commit, a test result or a review.
 9. **Before every commit:** the secret scan as its own step, then the commit, in the format `{{RULES_SKILL}}` gives.
 10. **Hand back at about 250k memory (designers, builders and non-money checker jobs).** Give a designer one document, or at most 3 sections of one, plus the decisions file as input; code lookups go to scouts. When a designer, builder or checker passes about 250k, it writes its progress to the track's `STATE.md` or the evidence folder and hands back, and the lead starts a fresh one for the rest. Checker briefs for reviews of more than about 20 findings are split by finding group (for example Critical and High, then the rest), and give the heading line numbers of big reference docs (`grep -n '^#'`) instead of "read the doc". **Money, security, IAM, data-loss and migration fix checks stay in one checker job**, so the last gate is never split on those; the last checker of a split reruns the track's checks.
-11. **The main chat hands off at about {{MAIN_HARD}} memory** (a hook reminds it at {{MAIN_SOFT}} and {{MAIN_HARD}}; set in the config's `memory`). Finish the current step, write the track's `STATE.md` handoff (open tracks, pending decisions, the next step), and ask the user to start a fresh session. The new session checks the live repo before stating any status.
+11. **The main chat hands off at about {{MAIN_HARD}} memory** (a hook reminds it at {{MAIN_SOFT}} and {{MAIN_HARD}}; set in the config's `memory`). Finish the current step, write the handoff into {{HANDOFF}} (open tracks, pending decisions, the next step), and ask the user to start a fresh session. The new session checks the live repo before stating any status.
+12. **A cold cache is a good moment to hand off.** The prompt cache expires after a period idle (about 1 hour in Claude Code); the next turn then re-writes the whole memory at the cache-write price. If the user returns after a long break to a main chat above about 200k, suggest a fresh session from the handoff instead.
 
 ## Builder self-check (before handing work to a review)
 Go through this list and say in your report that you did (cheap on Sonnet; it saves Opus review rounds):

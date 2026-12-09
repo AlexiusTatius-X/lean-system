@@ -37,6 +37,12 @@
   "_deploy_guard": "Optional: refuse `gh workflow run <workflow>` in <repo> until the CI push run on that commit has a successful job whose name starts with job_prefix. null = off. Example: {\"repo\": \"me/app\", \"workflow\": \"deploy.yml\", \"ci_workflow\": \"ci.yml\", \"job_prefix\": \"Images\", \"default_ref\": \"main\"}",
   "deploy_guard": null,
 
+  "_enabled_roots": "Folders where the hooks act (a session whose cwd is inside one). Empty = everywhere. Use it to keep the hooks out of unrelated projects.",
+  "enabled_roots": [],
+
+  "_blocked_agents": "Agent types the agent gate refuses unless started with an explicit model. Every other type (the lean ones, built-in Explore/Plan/fork, plugin agents) is allowed; lean types keep their fixed models and nesting rules.",
+  "blocked_agents": ["general-purpose"],
+
   "_memory": "Main-chat handoff reminders (tokens): first at main_soft, then at main_hard and every main_step after. handoff_file: what the reminder tells the main chat to write.",
   "memory": { "main_soft": 280000, "main_hard": 300000, "main_step": 50000, "handoff_file": "the track's STATE.md" }
 }

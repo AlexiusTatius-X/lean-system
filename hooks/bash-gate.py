@@ -161,6 +161,8 @@ def lines(path):
 try:
     data = json.load(sys.stdin)
     tool, ti, who = data.get('tool_name'), data.get('tool_input') or {}, data.get('agent_type')
+    if not lean_config.in_scope(CFG, data.get('cwd')):
+        sys.exit(0)
     if tool == 'Read':
         p = ti.get('file_path', '')
         if p.endswith('.log') and not ti.get('limit') and lines(p) > 200:

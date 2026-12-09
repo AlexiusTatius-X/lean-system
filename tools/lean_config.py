@@ -22,6 +22,8 @@ DEFAULTS = {
     'branches': {'squash_only': [], 'protected': ['main', 'master']},
     'deploy_guard': None,
     'memory': {'main_soft': 280000, 'main_hard': 300000, 'main_step': 50000, 'handoff_file': "the track's STATE.md"},
+    'enabled_roots': [],
+    'blocked_agents': ['general-purpose'],
 }
 
 
@@ -47,8 +49,20 @@ def load():
     cfg['evidence_dir'] = os.path.expanduser(cfg['evidence_dir'] or os.path.join(cfg['data_dir'], 'evidence'))
     cfg['extra_agents_dir'] = os.path.expanduser(cfg['extra_agents_dir']) if cfg['extra_agents_dir'] else ''
     cfg['path_prepend'] = [os.path.expanduser(p) for p in cfg['path_prepend']]
+    cfg['enabled_roots'] = [os.path.realpath(os.path.expanduser(p)) for p in cfg['enabled_roots']]
     cfg['lean_home'] = LEAN_HOME
     return cfg
+
+
+def in_scope(cfg, cwd):
+    """True if the hooks should act for a session in cwd: enabled_roots is empty, or cwd is inside one of them."""
+    roots = cfg.get('enabled_roots') or []
+    if not roots:
+        return True
+    if not cwd:
+        return False
+    c = os.path.realpath(os.path.expanduser(cwd))
+    return any(c == r or c.startswith(r.rstrip(os.sep) + os.sep) for r in roots)
 
 
 def tz(cfg):
@@ -72,6 +86,13 @@ if __name__ == '__main__':
             print('\n'.join(str(x) for x in v))
         elif v is not None:
             print(v if not isinstance(v, (dict, bool)) else json.dumps(v))
+    elif len(sys.argv) == 2 and sys.argv[1] == 'inscope':
+        # Reads a hook's JSON input on stdin; exit 0 if its cwd is in scope, 1 if not.
+        try:
+            cwd = json.load(sys.stdin).get('cwd')
+        except Exception:
+            cwd = os.getcwd()
+        sys.exit(0 if in_scope(load(), cwd or os.getcwd()) else 1)
     elif len(sys.argv) == 2 and sys.argv[1] == 'yesterday':
         c = load()
         print((dt.datetime.now(tz(c)).date() - dt.timedelta(days=1)).isoformat())

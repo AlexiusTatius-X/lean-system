@@ -44,6 +44,8 @@ try:
         sys.exit(0)
     import lean_config
     cfg = lean_config.load()
+    if not lean_config.in_scope(cfg, d.get('cwd')):
+        sys.exit(0)
     SOFT, HARD, STEP = (int(cfg['memory'][k]) for k in ('main_soft', 'main_hard', 'main_step'))
     STATE = os.path.join(cfg['data_dir'], 'state', 'memory-nudge')
     HANDOFF = cfg['memory'].get('handoff_file') or "the track's STATE.md"

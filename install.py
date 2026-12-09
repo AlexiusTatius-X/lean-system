@@ -51,7 +51,8 @@ def render(text, cfg, src):
     for k, v in {'LEAN_HOME': LEAN_HOME, 'DATA_DIR': cfg['data_dir'], 'EVIDENCE_DIR': cfg['evidence_dir'],
                  'RULES_SKILL': cfg['rules_skill'], 'EXTRA_ROUTING': routing,
                  'MAIN_SOFT': f"{int(cfg['memory']['main_soft']) // 1000}k",
-                 'MAIN_HARD': f"{int(cfg['memory']['main_hard']) // 1000}k"}.items():
+                 'MAIN_HARD': f"{int(cfg['memory']['main_hard']) // 1000}k",
+                 'HANDOFF': cfg['memory'].get('handoff_file') or "the track's STATE.md"}.items():
         text = text.replace('{{' + k + '}}', v)
     m = re.match(r'(---\n.*?\n---\n)', text, re.S)
     mark = MARK.format(src=src) + '\n'
@@ -224,6 +225,9 @@ def self_test(cfg):
     r = subprocess.run([sys.executable, '-I', os.path.join(LEAN_HOME, 'hooks', 'test_bash_gate.py')], capture_output=True, text=True)
     if r.returncode:
         problems.append('bash-gate tests failed:\n' + r.stdout[-800:])
+    r = subprocess.run([sys.executable, '-I', os.path.join(LEAN_HOME, 'hooks', 'test_agent_gate.py')], capture_output=True, text=True)
+    if r.returncode:
+        problems.append('agent-gate tests failed:\n' + r.stdout[-800:])
     samples = {'agent-gate.py': {'tool_name': 'Agent', 'tool_input': {'subagent_type': 'scout'}},
                'bash-gate.py': {'tool_name': 'Bash', 'tool_input': {'command': 'ls'}},
                'memory-nudge.py': {'session_id': 'selftest', 'transcript_path': '/nonexistent'},
@@ -233,7 +237,7 @@ def self_test(cfg):
                            capture_output=True, text=True, timeout=20)
         if r.returncode or r.stdout.strip():
             problems.append(f'hook {name} self-test: exit {r.returncode}, output {r.stdout.strip()[:200]} {r.stderr.strip()[:200]}')
-    r = subprocess.run(['sh', os.path.join(LEAN_HOME, 'hooks', 'session-start.sh')], capture_output=True, text=True, timeout=60)
+    r = subprocess.run(['sh', os.path.join(LEAN_HOME, 'hooks', 'session-start.sh')], input='{}', capture_output=True, text=True, timeout=60)
     if r.returncode:
         problems.append(f'session-start.sh exit {r.returncode}: {r.stderr.strip()[:200]}')
 

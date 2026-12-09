@@ -73,13 +73,13 @@ Nesting: main chat → track lead → worker; workers start only scouts; outward
 ### Hooks (`hooks/`, installed into `~/.claude/settings.json`)
 | Hook | Event | What it does |
 |---|---|---|
-| `agent-gate.py` | PreToolUse `Agent` | Only lean types (plus your extras) may be started; no model overrides; enforces the nesting rules. |
+| `agent-gate.py` | PreToolUse `Agent` | Refuses the types in `blocked_agents` (default `general-purpose`) unless a model is given; built-in and plugin agents (Explore, Plan, fork, …) stay allowed; no model overrides on lean types; enforces the nesting rules. |
 | `bash-gate.py` | PreToolUse `Bash\|Read` | No foreground polling; heavy runs only through `run-locked.sh`; no whole logs read into memory; read-only types stay read-only; no machine-wide `docker prune`; the merge and deploy guards from the config. |
 | `memory-nudge.py` | PostToolUse | Main chat only: reminds it to write its handoff at about 280k tokens and to hand off at 300k (then every 50k). Never blocks. |
 | `handback-guard.py` | SubagentStop | An agent can't hand back while a test run it started is still going (once; then it must give the log path). |
 | `session-start.sh` | SessionStart | Builds yesterday's cost ledger, offers the weekly tune-up when due, and says when `install.py` needs re-running after an update. |
 
-Every hook fails open: if anything goes wrong inside it, the call is allowed.
+Every hook fails open: if anything goes wrong inside it, the call is allowed. With `enabled_roots` set, the hooks act only for sessions inside those folders.
 
 ### Tools (`tools/`)
 - **`run-locked.sh <label> <workdir> [--timeout <min>] [--chain] -- <command>`**: runs heavy commands one at a time under a shared lock, with a whole-run timeout and process-group cleanup; writes `<evidence_dir>/runs/<date>/<label>.summary` and `.log`. Run it with the Bash tool's `run_in_background`, end the turn, and the agent is woken once.
@@ -115,7 +115,9 @@ Every hook fails open: if anything goes wrong inside it, the call is allowed.
 | `ci_repos` | `[]` | `owner/repo` list for the ledger's GitHub Actions section. |
 | `branches` | `squash_only: []`, `protected: [main, master]` | `gh pr merge` into `squash_only` needs `--squash`; `--admin` into `protected` is refused. |
 | `deploy_guard` | off | Refuse `gh workflow run <workflow>` in `<repo>` until the CI push run on that commit has a successful job whose name starts with `job_prefix`. |
-| `memory` | 280k / 300k / 50k, "the track's STATE.md" | When the main chat is reminded to hand off, and what it is told to write. |
+| `memory` | 280k / 300k / 50k, "the track's STATE.md" | When the main chat is reminded to hand off, and what it is told to write (also used in the `lean-agents` rule). |
+| `enabled_roots` | `[]` (everywhere) | Folders where the hooks act; other projects see no hooks. |
+| `blocked_agents` | `["general-purpose"]` | Agent types the agent gate refuses unless started with an explicit model. |
 
 After any change: `python3 ~/.claude/lean-system/install.py`.
 
@@ -138,7 +140,7 @@ install.py            install / --check / --uninstall
 config.example.json   every setting, with comments
 agents/               the 8 agent types (templates; {{…}} filled in by the installer)
 skills/               lean-agents, cost-tuneup (templates)
-hooks/                the 5 hooks and the bash-gate tests (python3 -I hooks/test_bash_gate.py)
+hooks/                the 5 hooks and their tests (python3 -I hooks/test_bash_gate.py, hooks/test_agent_gate.py)
 tools/                run-locked.sh, wait-ci.sh, cost-ledger.py, docker-idle.sh, lean_config.py
 templates/            the starter rules skill, quality log and experiments record
 ```

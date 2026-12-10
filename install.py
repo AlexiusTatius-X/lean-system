@@ -172,6 +172,23 @@ def install_data(cfg, check):
                 changes.append(f'created {dst}')
 
 
+# Tools a hook, a skill or another tool runs directly (not through an interpreter): each needs its
+# execute bit. A download or a copy can drop it, and then the call fails with "permission denied".
+RUN_TOOLS = ('run-locked.sh', 'wait-ci.sh', 'docker-idle.sh', 'cost-ledger.py')
+
+
+def install_tool_modes(check):
+    for name in RUN_TOOLS:
+        p = os.path.join(LEAN_HOME, 'tools', name)
+        if not os.path.isfile(p) or os.access(p, os.X_OK):
+            continue
+        if check:
+            problems.append(f'{p} is not executable (run: chmod +x {q(p)})')
+        else:
+            os.chmod(p, os.stat(p).st_mode | 0o111)
+            changes.append(f'made {p} executable')
+
+
 def strip_lean_hooks(hooks):
     out = {}
     for ev, groups in hooks.items():
@@ -275,6 +292,7 @@ def main():
         uninstall(cfg)
     else:
         install_data(cfg, check)
+        install_tool_modes(check)
         link_extra_skills(cfg, check)
         install_rules_skill(cfg, check)
         install_agents_skills(cfg, check)

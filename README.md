@@ -5,7 +5,7 @@ Typed agents, skills, hooks and small scripts that make Claude Code's multi-agen
 The idea in one line: **cost is steps × memory size**, because every step re-reads the agent's whole context. So the system:
 
 - sends each task to the cheapest agent type that does it fully (Haiku scouts for lookups, Sonnet builders for code, Opus only for design, review and hard judgment);
-- keeps memories small (one job per agent, 10-line reports, hand back at about 250k tokens, the main chat hands off at about 300k);
+- keeps memories small (one job per agent, 10-line reports, hand back at about 250k tokens, the main chat hands off after about 250k of growth or 500k in total);
 - never lets a model wait: tests, Docker and CI are waited on by scripts, and the model is woken once when they finish;
 - keeps quality fixed: one exhaustive review per change, a checker verifies the fixes, and money, security and data-loss work always gets the strong reviewer;
 - measures everything: a daily cost ledger from the local transcripts, a quality log of every miss, and a weekly tune-up that moves each agent type up or down the model and effort ladder on evidence.
@@ -75,7 +75,7 @@ Nesting: main chat → track lead → worker; workers start only scouts; outward
 |---|---|---|
 | `agent-gate.py` | PreToolUse `Agent` | Only lean types (plus your extras) may be started; no model overrides; enforces the nesting rules. |
 | `bash-gate.py` | PreToolUse `Bash\|Read` | No foreground polling; heavy runs only through `run-locked.sh`; no whole logs read into memory; read-only types stay read-only; no machine-wide `docker prune`; the merge and deploy guards from the config. |
-| `memory-nudge.py` | PostToolUse | Main chat only: reminds it to write its handoff at about 280k tokens and to hand off at 300k (then every 50k). Never blocks. |
+| `memory-nudge.py` | PostToolUse | Main chat only: checks growth since a per-session baseline (the size at the first user message): at 250k of growth, or 500k in total, it says to hand off or continue with heavy work in subagents (then every 50k). A large first message alone only gets an advisory. Never blocks. |
 | `handback-guard.py` | SubagentStop | An agent can't hand back while a test run it started is still going (once; then it must give the log path). |
 | `session-start.sh` | SessionStart | Builds yesterday's cost ledger, offers the weekly tune-up when due, and says when `install.py` needs re-running after an update. |
 
@@ -95,7 +95,7 @@ Every hook fails open: if anything goes wrong inside it, the call is allowed.
 - **Start work through the typed agents.** The main chat plans and delegates; it doesn't grind through files itself.
 - **One folder per piece of work:** `<evidence_dir>/tracks/<track>/STATE.md` (template in `lean-agents`). Agents start from it and rewrite it at each checkpoint, so nobody needs a long conversation history.
 - **Heavy tests** only through `run-locked.sh`, in the background. **CI** through `wait-ci.sh`, in the background.
-- **When the main chat passes about 300k tokens**, it writes the handoff into `STATE.md` and you start a fresh session.
+- **When the main chat has grown by about 250k tokens since the session started (or reaches 500k in total)**, it writes the handoff into `STATE.md` and you start a fresh session, or you tell it to continue here and it does the heavy work in subagents. A big pasted first message does not count as growth.
 - **Quality log:** when you, a reviewer, a checker or CI catches an agent's mistake, the main chat adds a row to `<data_dir>/quality-log.md`.
 - **Weekly:** accept the tune-up when the session start offers it. You approve each proposal; the main chat applies it as one commit here, re-runs `install.py`, and records it in `<data_dir>/experiments.md`. The next tune-up measures whether it worked.
 
@@ -115,7 +115,7 @@ Every hook fails open: if anything goes wrong inside it, the call is allowed.
 | `ci_repos` | `[]` | `owner/repo` list for the ledger's GitHub Actions section. |
 | `branches` | `squash_only: []`, `protected: [main, master]` | `gh pr merge` into `squash_only` needs `--squash`; `--admin` into `protected` is refused. |
 | `deploy_guard` | off | Refuse `gh workflow run <workflow>` in `<repo>` until the CI push run on that commit has a successful job whose name starts with `job_prefix`. |
-| `memory` | 280k / 300k / 50k, "the track's STATE.md" | When the main chat is reminded to hand off, and what it is told to write. |
+| `memory` | `growth_soft` 250k, `total_hard` 500k, `main_step` 50k, "the track's STATE.md" | When the main chat is told to hand off (growth since the session baseline, or the total), how often it repeats, and what it is told to write. |
 
 After any change: `python3 ~/.claude/lean-system/install.py`.
 

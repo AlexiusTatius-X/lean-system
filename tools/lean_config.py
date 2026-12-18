@@ -21,7 +21,7 @@ DEFAULTS = {
     'ci_repos': [],
     'branches': {'squash_only': [], 'protected': ['main', 'master']},
     'deploy_guard': None,
-    'memory': {'main_soft': 280000, 'main_hard': 300000, 'main_step': 50000, 'handoff_file': "the track's STATE.md"},
+    'memory': {'growth_soft': 250000, 'total_hard': 500000, 'main_step': 50000, 'handoff_file': "the track's STATE.md"},
 }
 
 
@@ -43,12 +43,30 @@ def load():
             cfg[k].update({a: b for a, b in v.items() if not a.startswith('_')})
         else:
             cfg[k] = v
+    mem = user.get('memory') if isinstance(user.get('memory'), dict) else {}
+    # Older configs set main_soft / main_hard (a total-size reminder and hand-off point). Keep a custom value working.
+    if 'growth_soft' not in mem:
+        old = mem.get('main_hard', mem.get('main_soft'))
+        if isinstance(old, int) and old > 0:
+            cfg['memory']['growth_soft'] = old
+    if 'total_hard' not in mem:
+        cfg['memory']['total_hard'] = max(int(cfg['memory']['total_hard']), int(cfg['memory']['growth_soft']))
     cfg['data_dir'] = os.path.expanduser(cfg['data_dir'])
     cfg['evidence_dir'] = os.path.expanduser(cfg['evidence_dir'] or os.path.join(cfg['data_dir'], 'evidence'))
     cfg['extra_agents_dir'] = os.path.expanduser(cfg['extra_agents_dir']) if cfg['extra_agents_dir'] else ''
     cfg['path_prepend'] = [os.path.expanduser(p) for p in cfg['path_prepend']]
     cfg['lean_home'] = LEAN_HOME
     return cfg
+
+
+def legacy_memory_keys():
+    """The old memory keys (main_soft, main_hard) that the user's config still sets."""
+    try:
+        with open(config_path()) as fh:
+            mem = (json.load(fh) or {}).get('memory')
+    except Exception:
+        return []
+    return [k for k in ('main_soft', 'main_hard') if isinstance(mem, dict) and k in mem]
 
 
 def tz(cfg):

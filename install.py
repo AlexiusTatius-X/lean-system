@@ -50,8 +50,11 @@ def render(text, cfg, src):
         routing = ''.join(l if l.endswith('\n') else l + '\n' for l in open(rp) if l.startswith('|'))
     for k, v in {'LEAN_HOME': LEAN_HOME, 'DATA_DIR': cfg['data_dir'], 'EVIDENCE_DIR': cfg['evidence_dir'],
                  'RULES_SKILL': cfg['rules_skill'], 'EXTRA_ROUTING': routing,
-                 'MAIN_SOFT': f"{int(cfg['memory']['main_soft']) // 1000}k",
-                 'MAIN_HARD': f"{int(cfg['memory']['main_hard']) // 1000}k"}.items():
+                 'GROWTH_SOFT': f"{int(cfg['memory']['growth_soft']) // 1000}k",
+                 'TOTAL_HARD': f"{int(cfg['memory']['total_hard']) // 1000}k",
+                 # old names, so templates that still use them do not show raw {{...}}
+                 'MAIN_SOFT': f"{int(cfg['memory']['growth_soft']) // 1000}k",
+                 'MAIN_HARD': f"{int(cfg['memory']['total_hard']) // 1000}k"}.items():
         text = text.replace('{{' + k + '}}', v)
     m = re.match(r'(---\n.*?\n---\n)', text, re.S)
     mark = MARK.format(src=src) + '\n'
@@ -224,6 +227,9 @@ def self_test(cfg):
     r = subprocess.run([sys.executable, '-I', os.path.join(LEAN_HOME, 'hooks', 'test_bash_gate.py')], capture_output=True, text=True)
     if r.returncode:
         problems.append('bash-gate tests failed:\n' + r.stdout[-800:])
+    r = subprocess.run([sys.executable, '-I', os.path.join(LEAN_HOME, 'hooks', 'test_memory_nudge.py')], capture_output=True, text=True)
+    if r.returncode:
+        problems.append('memory-nudge tests failed:\n' + r.stdout[-800:])
     samples = {'agent-gate.py': {'tool_name': 'Agent', 'tool_input': {'subagent_type': 'scout'}},
                'bash-gate.py': {'tool_name': 'Bash', 'tool_input': {'command': 'ls'}},
                'memory-nudge.py': {'session_id': 'selftest', 'transcript_path': '/nonexistent'},
@@ -271,6 +277,10 @@ def main():
     except Exception as e:
         print(f'error: {cfgp} could not be read: {e}')
         sys.exit(1)
+    old = lean_config.legacy_memory_keys()
+    if old:
+        problems.append(f"{cfgp} sets the old memory keys {', '.join(old)}; rename them to growth_soft / total_hard "
+                        "(main_hard is used as growth_soft until you do)")
     if '--uninstall' in args:
         uninstall(cfg)
     else:
